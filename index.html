@@ -155,6 +155,7 @@
   .stripe { position: relative; overflow: hidden; background: var(--c); --from: -105%; animation: stripeIn .75s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 90ms); }
   .stripe:nth-child(even) { --from: 105%; }
   @keyframes stripeIn { from { transform: translateX(var(--from)); } }
+  @keyframes stripeInY { from { translate: var(--from); } }
   .shift { position: absolute; inset: 0; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
   .stripe b { position: absolute; top: 50%; left: calc(5% + var(--i) * 16.5%); transform: translateY(-50%); font-size: min(34cqi, calc((min(100vh - 32px, 800px) - 170px) / 5 * 1.25)); font-weight: 800; line-height: 1; letter-spacing: -.05em;
     color: var(--noche); transition: transform .28s cubic-bezier(.3,1.6,.5,1); }
@@ -268,10 +269,15 @@
     .split h1 { --h1: 7.4cqi !important; }
     .solo h1 { --h1: 7.8cqi !important; }
     .story .scrim { left: auto; top: 0; width: 60%; height: auto; background: linear-gradient(to left, var(--bg) 0, var(--bg) 62%, color-mix(in srgb, var(--bg) 70%, transparent) 82%, transparent 100%); }
-    .story:has(.solo) .scrim, .story:has(.centered) .scrim { width: 100%; left: 0; background: linear-gradient(to right, var(--bg) 0, var(--bg) 55%, transparent 100%); }
-    .stripes { bottom: 104px; }
-    .stripe b { font-size: min(18cqh, 140px); left: calc(6% + var(--i) * 19%); }
-    .introyear { font-size: 46px; }
+    .story:has(.centered) .scrim { display: none; }
+    .story:has(.solo) .scrim { width: 100%; left: 0; background: linear-gradient(to right, var(--bg) 0, var(--bg) 55%, transparent 100%); }
+    /* Title: five full-height columns, SALSA reads left to right and steps down */
+    .stripes { top: -72px; left: -56px; right: -56px; bottom: 124px; grid-template-rows: none; grid-template-columns: repeat(5, 1fr); }
+    .stripe { --from: 0 -105%; animation-name: stripeInY; }
+    .stripe:nth-child(even) { --from: 0 105%; }
+    .stripe b { font-size: min(21cqi, 46cqh); left: 50%; top: calc(10% + var(--i) * 10%); transform: translateX(-50%); }
+    .stripe b.hit { transform: translate(-50%, -8%) rotate(var(--tilt, -6deg)); }
+    .introyear { font-size: 48px; }
   }
   /* Extra interactivity */
   .chip { font: inherit; border: 0; cursor: pointer; }
@@ -456,7 +462,7 @@ const slides = [
 
   { bg:P.mango, ink:P.noche, lines:[P.coral, P.hibiscus], html:() => `
       <div class="dots" id="dots" aria-hidden="true"></div>
-      <p class="kicker">This year, our community grew to</p>
+      <p class="kicker">This year, our familia grew to</p>
       <div class="big" id="countup">${CONFIG.members}</div>
       <p class="body">College Board colleagues who joined, showed up, and brought a friend along.</p>${sampleTag()}`, onShow: () => { countUp(); buildDots(); } },
 
@@ -473,7 +479,7 @@ const slides = [
       </button>
       <p class="kicker">April 6, your top flavor</p>
       <h1>Pupusa Power Hour.</h1>
-      <p class="body">Kimy, founder of Doatnut, cooked live and walked us through pupusas and curtido.</p>`, hint: "Tap the flyer to flip it", onShow: buildFlip },
+      <p class="body">Kimy, founder of Doatnut, cooked live and walked us through pupusas and curtido. ¡Buen provecho!</p>`, hint: "Tap the flyer to flip it", onShow: buildFlip },
 
   { bg:P.arena, ink:P.noche, lines:[P.hibiscus, P.mar], html:() => `
       ${cover("comms", "Strategic External Communications Workshop flyer")}
@@ -577,7 +583,7 @@ const slides = [
   { bg:P.mango, ink:P.noche, lines:[P.arena, P.hibiscus], html:() => `
       <div class="receipt">
         <h2>The receipt</h2>
-        <p class="sub">SALSA, table 2026, served with heart</p>
+        <p class="sub">SALSA, table 2026, served con cariño</p>
         <div class="row"><span>Members</span><b>${CONFIG.members}</b></div>
         <div class="row"><span>Events hosted</span><b>${CONFIG.events}</b></div>
         <div class="row"><span>Speakers and panelists</span><b>9</b></div>
@@ -588,10 +594,10 @@ const slides = [
   { bg:P.hibiscus, ink:P.arena, lines:[P.mango, P.mar], sun: true, html:() => `
       <p class="kicker">The best part?</p>
       <h1>It was all of us.</h1>
-      <p class="body">Gracias to every member, collaborator, and ally who showed up this year. See you in 2027!</p>
+      <p class="body">Gracias to every member, collaborator, and ally who showed up this year. ¡Nos vemos en 2027!</p>
       <div class="interactive" style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="opt small" id="share">Share this recap</button>
-        <button class="opt small" id="again">Again! 🎉</button>
+        <button class="opt small" id="again">¡Otra! 🎉</button>
       </div>`, onShow: buildFinale }
 ];
 
@@ -791,7 +797,8 @@ function buildIntro() {
   const move = e => {
     if (index !== 0 || !rows[0] || !rows[0].isConnected) return story.removeEventListener("pointermove", move);
     const r = story.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5;
-    rows.forEach((row, i) => row.style.transform = `translateX(${x * (i % 2 ? -1 : 1) * (18 + i * 6)}px)`);
+    const y = (e.clientY - r.top) / r.height - .5, wide = LANDSCAPE.matches;
+    rows.forEach((row, i) => row.style.transform = wide ? `translateY(${y * (i % 2 ? -1 : 1) * (14 + i * 5)}px)` : `translateX(${x * (i % 2 ? -1 : 1) * (18 + i * 6)}px)`);
   };
   story.addEventListener("pointermove", move);
 }
@@ -968,7 +975,7 @@ function buildQuiz() {
     const b = e.target.closest(".opt"); if (!b) return;
     e.stopPropagation();
     [...opts.children].forEach(o => { o.disabled = true; o.classList.add(+o.dataset.v === n ? "right" : "wrong"); });
-    reveal.innerHTML = (+b.dataset.v === n ? "You got it. " : "So close. ") +
+    reveal.innerHTML = (+b.dataset.v === n ? "¡Eso! " : "¡Casi! ") +
       `We hosted ${n} events this year, from celebrations to conversations.` +
 "";
   });
