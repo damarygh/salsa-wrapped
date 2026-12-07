@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SALSA 2026 Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  /* Caribbean palette */
+  :root {
+    --mango: #FFB627;
+    --mar: #13C2B3;      /* turquoise sea */
+    --coral: #FF6F59;
+    --hibiscus: #D81B60;
+    --palma: #0B7A4B;    /* palm green */
+    --arena: #FFFFFF;    /* sand */
+    --noche: #062B3D;    /* deep ocean night */
+    --page: #EAF7F5;
+    --page-ink: #062B3D;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #031821; --page-ink: #FFFFFF; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--page); color: var(--page-ink);
+    font-family: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    display: grid; place-items: center; padding: 16px;
+  }
+
+  /* Story card: vertical, like a phone recap */
+  .story {
+    position: relative; overflow: hidden; isolation: isolate;
+    width: min(100%, 440px); height: min(calc(100vh - 32px), 800px); min-height: 580px;
+    border-radius: 28px; background: var(--bg); color: var(--ink);
+    transition: background-color .6s ease, color .6s ease;
+    box-shadow: 0 30px 80px -30px rgba(6,43,61,.55);
+    user-select: none; -webkit-user-select: none; touch-action: none; container-type: inline-size;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+  .progress { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 4px; z-index: 3; }
+  .seg { flex: 1; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 25%, transparent); overflow: hidden; }
+  .seg i { display: block; height: 100%; width: 0; background: var(--ink); }
+  .seg.done i { width: 100%; }
+  .seg.now i { width: 100%; animation: fill .5s ease-out; }
+  @keyframes fill { from { width: 0; } }
+
+  .head { position: absolute; top: 30px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: center; z-index: 3; font-size: 13px; font-weight: 600; }
+  .head .mark { font-weight: 800; letter-spacing: -.01em; font-size: 15px; }
+
+  /* SALSA identity: wordmark, sun motif */
+  .head .sol { display: inline-block; animation: spin 18s linear infinite; }
+  .head .yr { font-weight: 600; opacity: .75; margin-left: 2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .wordmark { font-weight: 800; font-size: 27cqi; line-height: .85; letter-spacing: -.06em; margin: 0 0 22px -4px; white-space: nowrap; }
+  .bigsun { position: absolute; z-index: 0; top: -60px; right: -90px; font-size: 360px; line-height: 1; color: var(--ink); opacity: 0; transform: rotate(-20deg) scale(.8); transition: opacity .6s, transform 1.2s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  .show-sun .bigsun { opacity: .14; transform: rotate(0) scale(1); }
+  /* Spotify player */
+  .headright { display: flex; align-items: center; gap: 10px; }
+  .music { font: inherit; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 20px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+  .music[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
+  .music:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .player { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px -10px rgba(6,43,61,.6); transform: translateY(160%); pointer-events: none; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .player.open { transform: none; pointer-events: auto; }
+  .player iframe { display: block; width: 100%; height: 80px; border: 0; }
+  .player .err { background: var(--arena); color: var(--noche); padding: 14px 16px; font-size: 14px; line-height: 1.35; }
+  .playing .slide { bottom: 104px; }
+  .playing .hint { display: none; }
+  /* Tap zones (left = back, right = next) */
+  .zone { position: absolute; top: 60px; bottom: 0; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; }
+  .zone.prev { left: 0; width: 32%; }
+  .zone.next { right: 0; width: 68%; }
+  .zone:focus-visible { outline: 3px solid var(--ink); outline-offset: -8px; border-radius: 22px; }
+
+  .slide { position: absolute; inset: 70px 24px 50px; display: flex; flex-direction: column; justify-content: flex-end; z-index: 3; pointer-events: none; }
+  .slide .interactive { pointer-events: auto; position: relative; z-index: 4; }
+
+  .kicker { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+  h1 {
+    font-weight: 800; font-size: clamp(54px, 15vw, 82px); line-height: .88; letter-spacing: -.045em;
+    margin: 0 0 18px; text-wrap: balance;
+  }
+  .big { font-weight: 800; font-size: clamp(96px, 30vw, 150px); line-height: .82; letter-spacing: -.06em; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+  .body { font-size: 17px; line-height: 1.4; margin: 0; max-width: 34ch; }
+  .sample { align-self: flex-start; display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 20px; border: 1.5px dashed currentColor; opacity: .8; }
+
+  /* Staggered reveal: the one orchestrated motion, per slide */
+  .slide > * { opacity: 0; transform: translateY(18px); animation: rise .55s cubic-bezier(.2,.8,.2,1) forwards; }
+  .slide > *:nth-child(2) { animation-delay: .12s; }
+  .slide > *:nth-child(3) { animation-delay: .24s; }
+  .slide > *:nth-child(4) { animation-delay: .36s; }
+  .slide > *:nth-child(5) { animation-delay: .48s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* List slide (reading shelf, on repeat) */
+  .list { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 10px; }
+  .list li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
+  .tile { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  .list b { display: block; font-size: 17px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+  .list span { font-size: 14px; opacity: .85; }
+
+  .list.compact { gap: 8px; }
+  .list.compact li { grid-template-columns: 44px 1fr; }
+  .list.compact .tile { width: 44px; height: 44px; font-size: 16px; }
+  .list.compact b { font-size: 16px; }
+  /* Lotería cards (Heritage Month highlights) */
+  .loteria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 16px; }
+  .lcard { position: relative; background: var(--arena); color: var(--noche); border: 3px solid var(--noche); border-radius: 8px; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  .lcard:nth-child(1) { transform: rotate(-3deg); }
+  .lcard:nth-child(3) { transform: rotate(3deg); }
+  .ln { position: absolute; top: 8px; left: 10px; font-weight: 800; font-size: 14px; color: var(--arena); z-index: 1; }
+  .lart { aspect-ratio: 3 / 4; border-radius: 4px; display: grid; place-items: center; font-size: 34px; }
+  .lcard b { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+  .lnotes { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.35; }
+  .lnotes b { font-weight: 800; }
+  /* Chips (flavor map) */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+  .chip { padding: 9px 14px; border-radius: 40px; font-weight: 800; font-size: 16px; background: var(--ink); color: var(--bg); }
+  .chip:nth-child(even) { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+
+  /* Quiz */
+  .opts { display: grid; gap: 8px; margin-top: 16px; }
+  .opt { font: inherit; font-weight: 800; font-size: 20px; text-align: left; padding: 14px 18px; border-radius: 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; transition: background .2s, color .2s; }
+  .opt:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .opt:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .opt.right { background: var(--ink); color: var(--bg); }
+  .opt.wrong { opacity: .4; text-decoration: line-through; }
+  .reveal { min-height: 3em; margin-top: 12px; font-size: 16px; line-height: 1.35; }
+
+  /* Receipt */
+  .receipt { background: var(--arena); color: var(--noche); padding: 22px 20px 26px; border-radius: 6px 6px 0 0; font-size: 15px; transform: rotate(-1.5deg);
+    -webkit-mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 0 / 18px 100% repeat-x; mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 0 / 18px 100% repeat-x; padding-bottom: 32px; }
+  .receipt h2 { margin: 0 0 2px; font-size: 26px; letter-spacing: -.03em; }
+  .receipt .sub { margin: 0 0 14px; font-size: 13px; opacity: .7; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1.5px dotted rgba(6,43,61,.35); }
+  .row b { font-variant-numeric: tabular-nums; }
+  .row.total { border-bottom: 0; border-top: 2px solid var(--noche); margin-top: 6px; padding-top: 10px; font-weight: 800; font-size: 17px; }
+
+  .hint { position: absolute; bottom: 22px; right: 24px; font-size: 13px; font-weight: 600; opacity: .75; z-index: 1; pointer-events: none; }
+
+  @media (max-height: 640px) { .lart { font-size: 24px; aspect-ratio: 1; } .lnotes { font-size: 13px; } h1 { font-size: 52px; } .big { font-size: 90px; } .list:not(.compact) li:nth-child(n+5) { display: none; } .list.compact .tile { width: 36px; height: 36px; } .list.compact li { grid-template-columns: 36px 1fr; } .receipt .row { padding: 5px 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .slide > * { animation: none; opacity: 1; transform: none; }
+    .seg.now i { animation: none; }
+    .head .sol { animation: none; }
+    .bigsun { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="story" id="story" aria-roledescription="carousel" aria-label="SALSA 2026 year in review">
+  <canvas id="aura" aria-hidden="true"></canvas>
+  <div class="bigsun" aria-hidden="true">✺</div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="head"><span class="mark"><span class="sol" aria-hidden="true">✺</span> SALSA <span class="yr">2026 Wrapped</span></span><span class="headright"><button class="music" id="music" aria-expanded="false" aria-controls="player">♪ Música</button><span id="count" aria-live="polite"></span></span></div>
+  <button class="zone prev" id="prev" aria-label="Previous slide"></button>
+  <button class="zone next" id="next" aria-label="Next slide"></button>
+  <section class="slide" id="slide" aria-live="polite"></section>
+  <div class="hint" id="hint">Tap to continue</div>
+  <div class="player" id="player" aria-hidden="true"><div id="spotify-embed"></div></div>
+</main>
+
+<script>
+/* ---------- Edit your numbers here ----------
+   Set showSampleTag to false once the numbers are real. */
+const CONFIG = {
+  /* Paste any Spotify share link (playlist, album, or song):
+     in Spotify, click ... > Share > Copy link */
+  spotify: "https://open.spotify.com/playlist/1CZ4ztpyp5o3vT6XbPvn8d",
+  autoplay: true,          /* start the playlist on the first tap */
+  showSampleTag: true,
+  members: 120,
+  events: 9
+};
+
+const P = {
+  mango:"#FFB627", mar:"#13C2B3", coral:"#FF6F59", hibiscus:"#D81B60",
+  palma:"#0B7A4B", arena:"#FFFFFF", noche:"#062B3D"
+};
+const sampleTag = () => CONFIG.showSampleTag ? `<span class="sample">Sample number, edit in CONFIG</span>` : "";
+
+/* Each slide: background, ink, two contour colors, and markup */
+const slides = [
+  { bg:P.noche, ink:P.arena, lines:[P.mar, P.mango], html:() => `
+      <div class="wordmark">SALSA</div>
+      <p class="kicker">Tu año, nuestra comunidad.</p>
+      <p class="body">Staff Alliance for Latinx Success and Achievement. Turn it up, here's our 2026.</p>`, sun: true },
+  { bg:P.mango, ink:P.noche, lines:[P.coral, P.hibiscus], html:() => `
+      <p class="kicker">La familia grew to</p>
+      <div class="big">${CONFIG.members}</div>
+      <p class="body">College Board colleagues who joined, showed up, and brought a primo along.</p>${sampleTag()}` },
+  { bg:P.mar, ink:P.noche, lines:[P.hibiscus, P.arena], html:() => `
+      <p class="kicker">El momento del año</p>
+      <h1>Bad Bunny took halftime.</h1>
+      <p class="body">February 8, Super Bowl LX. A huge moment for Latinx music and representation on one of the world's biggest stages, and a conversation about visibility we picked back up during Heritage Month.</p>` },
+  { bg:P.hibiscus, ink:P.arena, lines:[P.coral, P.mango], html:() => `
+      <p class="kicker">February 14, our way</p>
+      <h1>Amor y amistad.</h1>
+      <div class="chips">
+        <span class="chip">México</span><span class="chip">Ecuador</span><span class="chip">Amigo Secreto</span><span class="chip">Brasil, June 12</span>
+      </div>
+      <p class="body">Across Latin America, the day celebrates friends and community as much as couples.</p>` },
+  { bg:P.palma, ink:P.arena, lines:[P.mango, P.coral], html:() => `
+      <p class="kicker">Tu temporada top: Hispanic Heritage Month</p>
+      <h1>Unidos, somos más.</h1>
+      <p class="body">Together, we are more. Our 2026 theme carried us from September 15 to October 15.</p>` },
+  { bg:P.mango, ink:P.noche, lines:[P.hibiscus, P.palma], html:() => `
+      <p class="kicker">¡Lotería! Heritage Month, card by card</p>
+      <div class="loteria">
+        <div class="lcard"><span class="ln">1</span><span class="lart" style="background:${P.mar}">🗺️</span><b>El Mapa</b></div>
+        <div class="lcard"><span class="ln">2</span><span class="lart" style="background:${P.hibiscus}">🎴</span><b>La Lotería</b></div>
+        <div class="lcard"><span class="ln">3</span><span class="lart" style="background:${P.palma}">🎶</span><b>La Mudanza</b></div>
+      </div>
+      <ul class="lnotes">
+        <li><b>Kickoff:</b> a live mapping activity showing the range of backgrounds in our community, and how our journeys add up to one bigger story.</li>
+        <li><b>Lotería night with PRIDE:</b> a custom deck celebrating Latino/a and Queer history, icons, and culture.</li>
+        <li><b>La Mudanza:</b> a conversation on music, media, and identity through Bad Bunny, from Puerto Rican history to the halftime stage.</li>
+      </ul>` },
+  { bg:P.mar, ink:P.noche, lines:[P.arena, P.palma], html:() => `
+      <p class="kicker">A ver, quick game</p>
+      <h1>¿Cuántos eventos?</h1>
+      <div class="interactive">
+        <div class="opts" id="opts"></div>
+        <p class="reveal" id="reveal" aria-live="polite"></p>
+      </div>` , onShow: buildQuiz },
+  { bg:P.arena, ink:P.noche, lines:[P.coral, P.mar], html:() => `
+      <p class="kicker">La junta: the board behind it all</p>
+      <ul class="list compact">
+        ${[
+          ["Carolina Calkins","Chair",P.hibiscus],
+          ["Mario Aguirre","Vice Chair and Treasurer",P.mar],
+          ["Seth Rojello Fernández","Data and Insights",P.mango],
+          ["Leo Cota","Membership and Growth",P.palma],
+          ["Damary Gutierrez Hernandez","Communications",P.coral],
+          ["Jennifer Castro","Programming",P.noche]
+        ].map(([n,r,c]) => `<li><span class="tile" style="background:${c};color:${c===P.mango||c===P.mar||c===P.coral?P.noche:P.arena}">${n.split(" ").filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join("")}</span><div><b>${n}</b><span>${r}</span></div></li>`).join("")}
+      </ul>` },
+  { bg:P.mar, ink:P.noche, lines:[P.arena, P.hibiscus], html:() => `
+      <div class="receipt">
+        <h2>La cuenta</h2>
+        <p class="sub">SALSA, table 2026, served with corazón</p>
+        <div class="row"><span>Members</span><b>${CONFIG.members}</b></div>
+        <div class="row"><span>Events hosted</span><b>${CONFIG.events}</b></div>
+        <div class="row"><span>Days of Heritage Month</span><b>31</b></div>
+        <div class="row"><span>Board leads</span><b>6</b></div>
+        <div class="row"><span>Newsletter glow-ups</span><b>1</b></div>
+        <div class="row total"><span>Comunidad</span><b>Priceless</b></div>
+      </div>${sampleTag()}` },
+  { bg:P.hibiscus, ink:P.arena, lines:[P.mango, P.mar], html:() => `
+      <p class="kicker">¿Y lo mejor?</p>
+      <h1>Fuimos todos.</h1>
+      <p class="body">It was all of us. Gracias to every member, collaborator, and ally who showed up this year. ¡Nos vemos en 2027!</p>`, sun: true }
+];
+
+/* ---------- Navigation ---------- */
+let index = 0;
+const story = document.getElementById("story"), slideEl = document.getElementById("slide"),
+      progress = document.getElementById("progress"), count = document.getElementById("count"),
+      hint = document.getElementById("hint");
+
+progress.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
+const segs = [...progress.children];
+
+function render() {
+  const s = slides[index];
+  story.style.setProperty("--bg", s.bg);
+  story.style.setProperty("--ink", s.ink);
+  slideEl.innerHTML = s.html();
+  story.classList.toggle("show-sun", !!s.sun);
+  segs.forEach((g, i) => { g.className = "seg" + (i < index ? " done" : i === index ? " now" : ""); });
+  count.textContent = `${index + 1} of ${slides.length}`;
+  hint.textContent = index === slides.length - 1 ? "Tap to start over" : index === 0 ? "Tap to start, drag to stir" : "";
+  if (s.onShow) s.onShow();
+  aura.setColors(s.lines);
+}
+function go(d) {
+  index = d > 0 ? (index + 1) % slides.length : Math.max(0, index - 1);
+  render();
+}
+document.getElementById("next").addEventListener("click", () => { if (dragged) { dragged = false; return; } if (index === 0) spotify.start(); go(1); });
+document.getElementById("prev").addEventListener("click", () => { if (dragged) { dragged = false; return; } if (index > 0) go(-1); });
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(1); }
+  if (e.key === "ArrowLeft" && index > 0) go(-1);
+});
+
+/* ---------- Quiz ---------- */
+function buildQuiz() {
+  const n = CONFIG.events;
+  const choices = [...new Set([n, Math.max(1, n - 3), n + 4])].sort((a, b) => a - b);
+  const opts = document.getElementById("opts"), reveal = document.getElementById("reveal");
+  opts.innerHTML = choices.map(c => `<button class="opt" data-v="${c}">${c} events</button>`).join("");
+  opts.addEventListener("click", e => {
+    const b = e.target.closest(".opt"); if (!b) return;
+    e.stopPropagation();
+    [...opts.children].forEach(o => { o.disabled = true; o.classList.add(+o.dataset.v === n ? "right" : "wrong"); });
+    reveal.innerHTML = (+b.dataset.v === n ? "You got it. " : "So close. ") +
+      `We hosted ${n} events this year, from celebrations to conversations. Tap the right side to keep going.` +
+      (CONFIG.showSampleTag ? `<br><span class="sample">Sample number, edit in CONFIG</span>` : "");
+  });
+}
+
+/* ---------- Aura: live contour field ----------
+   Three drifting blobs plus your pointer form a field; we draw its contour lines.
+   Move to stir it, tap to drop a ripple, drag to paint a trail. Pulses on a 3-2 clave. */
+let dragged = false;
+const aura = (() => {
+  const cv = document.getElementById("aura"), ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CELL = 9, LEVELS = 12;
+  let w, h, dpr, cols, rows, field, colors = [P.mar, P.mango];
+  const ambient = [
+    { ax: .30, ay: .28, fx: .050, fy: .070, ph: 0, r: .26 },
+    { ax: .72, ay: .52, fx: .040, fy: .035, ph: 2, r: .21 },
+    { ax: .42, ay: .82, fx: .030, fy: .055, ph: 4, r: .23 }
+  ];
+  const ptr = { x: -999, y: -999, s: 0, target: 0, down: false, sx: 0, sy: 0, lx: 0, ly: 0 };
+  let ripples = [], rings = [], pulse = 0, lastStep = -1, running = false;
+
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    w = cv.clientWidth; h = cv.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(w / CELL) + 1; rows = Math.ceil(h / CELL) + 1;
+    field = new Float32Array(cols * rows);
+  }
+  addEventListener("resize", () => { size(); if (reduce) frame(0); });
+  size();
+
+  const local = e => { const r = story.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  story.addEventListener("pointermove", e => {
+    const p = local(e); ptr.x = p.x; ptr.y = p.y; ptr.target = 1;
+    if (ptr.down) {
+      if (Math.hypot(p.x - ptr.sx, p.y - ptr.sy) > 12) dragged = true;
+      if (Math.hypot(p.x - ptr.lx, p.y - ptr.ly) > 26 && ripples.length < 40) {
+        ripples.push({ x: p.x, y: p.y, s: .7 }); ptr.lx = p.x; ptr.ly = p.y;
+      }
+    }
+  });
+  story.addEventListener("pointerdown", e => {
+    const p = local(e); dragged = false;
+    Object.assign(ptr, { down: true, sx: p.x, sy: p.y, lx: p.x, ly: p.y, x: p.x, y: p.y, target: 1 });
+    ripples.push({ x: p.x, y: p.y, s: 1.5 });
+    rings.push({ x: p.x, y: p.y, r: 8, a: 1 });
+    pulse = 1;
+    if (reduce) frame(0);
+  });
+  addEventListener("pointerup", () => { ptr.down = false; });
+  story.addEventListener("pointerleave", () => { ptr.target = 0; ptr.down = false; });
+
+  function blobs(t) {
+    const m = Math.min(w, h), list = [], grow = 1 + pulse * .18;
+    for (const b of ambient) {
+      list.push({
+        x: (b.ax + .14 * Math.sin(t * b.fx * 6.283 + b.ph)) * w,
+        y: (b.ay + .10 * Math.cos(t * b.fy * 6.283 + b.ph)) * h,
+        r: b.r * m * grow
+      });
+    }
+    if (ptr.s > .01) list.push({ x: ptr.x, y: ptr.y, r: .17 * m * ptr.s * grow });
+    for (const q of ripples) list.push({ x: q.x, y: q.y, r: .13 * m * q.s });
+    return list;
+  }
+
+  // Marching-squares edge table: corners tl=8 tr=4 br=2 bl=1; edges 0 top, 1 right, 2 bottom, 3 left
+  const CASES = [[], [[3,2]], [[2,1]], [[3,1]], [[0,1]], [[3,0],[2,1]], [[0,2]], [[3,0]],
+                 [[3,0]], [[0,2]], [[3,2],[0,1]], [[0,1]], [[3,1]], [[2,1]], [[3,2]], []];
+
+  function frame(ms) {
+    const t = ms / 1000;
+    ptr.s += (ptr.target - ptr.s) * .08;
+    pulse *= .92;
+    if (!reduce) {
+      const beat = (t * 96 / 60) % 8, step = Math.floor(beat * 2) / 2; // 3-2 son clave, two bars
+      if (step !== lastStep) { lastStep = step; if ([0, 1.5, 3, 5, 6].includes(step)) pulse = Math.max(pulse, .5); }
+    }
+    ripples = ripples.filter(q => (q.s *= .975) > .04);
+
+    const list = blobs(reduce ? 0 : t);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const x = i * CELL, y = j * CELL; let v = 0;
+      for (const b of list) { const dx = x - b.x, dy = y - b.y; v += (b.r * b.r) / (dx * dx + dy * dy + b.r * b.r * .04); }
+      field[j * cols + i] = v;
+    }
+
+    ctx.clearRect(0, 0, w, h);
+    for (const b of list.slice(0, 3)) {
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 1.6);
+      g.addColorStop(0, colors[0] + "40"); g.addColorStop(1, colors[0] + "00");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }
+
+    for (let k = 0; k < LEVELS; k++) {
+      const th = .32 * Math.pow(1.33, k);
+      ctx.beginPath();
+      for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+        const tl = field[j * cols + i], tr = field[j * cols + i + 1],
+              bl = field[(j + 1) * cols + i], br = field[(j + 1) * cols + i + 1];
+        const c = (tl >= th) << 3 | (tr >= th) << 2 | (br >= th) << 1 | (bl >= th);
+        if (c === 0 || c === 15) continue;
+        const x0 = i * CELL, y0 = j * CELL;
+        const pt = e => e === 0 ? [x0 + CELL * (th - tl) / (tr - tl), y0]
+                      : e === 1 ? [x0 + CELL, y0 + CELL * (th - tr) / (br - tr)]
+                      : e === 2 ? [x0 + CELL * (th - bl) / (br - bl), y0 + CELL]
+                      :           [x0, y0 + CELL * (th - tl) / (bl - tl)];
+        for (const [e1, e2] of CASES[c]) { const a = pt(e1), b = pt(e2); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      }
+      ctx.strokeStyle = colors[k % 2] + (k > 5 ? "ee" : "99");
+      ctx.lineWidth = k % 4 === 0 ? 2.8 : 1.3;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    rings = rings.filter(r => (r.a *= .93) > .03);
+    for (const r of rings) {
+      r.r += 7;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.283);
+      ctx.strokeStyle = colors[1] + Math.round(r.a * 255).toString(16).padStart(2, "0");
+      ctx.lineWidth = 3; ctx.stroke();
+    }
+
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+  return { setColors(c) { colors = c; if (reduce) frame(0); } };
+})();
+
+/* ---------- Spotify player ----------
+   Browsers block sound until someone interacts, so with autoplay on,
+   the playlist starts on the first tap ("Tap to start"). */
+const spotify = (() => {
+  const btn = document.getElementById("music"), panel = document.getElementById("player"),
+        mount = document.getElementById("spotify-embed");
+  const m = (CONFIG.spotify || "").match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track)\/([A-Za-z0-9]+)/);
+  let controller = null, started = false, fallbackBuilt = false;
+
+  function setOpen(open) {
+    panel.classList.toggle("open", open);
+    panel.setAttribute("aria-hidden", String(!open));
+    btn.setAttribute("aria-expanded", String(open));
+    story.classList.toggle("playing", open);
+  }
+  function buildFallback() {
+    if (fallbackBuilt || controller) return;
+    fallbackBuilt = true;
+    mount.outerHTML = m
+      ? `<iframe title="SALSA soundtrack on Spotify" src="https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`
+      : `<div class="err">Add a Spotify link to <b>CONFIG.spotify</b> at the top of the script. In Spotify, use Share, then Copy link.</div>`;
+  }
+
+  if (m) {
+    // Spotify's iFrame API lets the page press play for you
+    window.onSpotifyIframeApiReady = api => {
+      if (fallbackBuilt) return;
+      api.createController(mount, { uri: `spotify:${m[1]}:${m[2]}`, width: "100%", height: 80 }, c => {
+        controller = c;
+        const frame = panel.querySelector("iframe");
+        if (frame) { frame.title = "SALSA soundtrack on Spotify"; frame.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"); }
+      });
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://open.spotify.com/embed/iframe-api/v1"; tag.async = true;
+    tag.onerror = buildFallback;
+    document.head.appendChild(tag);
+  } else {
+    buildFallback();
+  }
+
+  btn.addEventListener("click", () => {
+    if (!controller) buildFallback();
+    setOpen(!panel.classList.contains("open"));
+  });
+
+  return {
+    start() {
+      if (!CONFIG.autoplay || started || !m) return;
+      started = true;
+      setOpen(true);
+      if (controller) controller.play(); else buildFallback();
+    }
+  };
+})();
+
+render();
+</script>
+</body>
+</html>
