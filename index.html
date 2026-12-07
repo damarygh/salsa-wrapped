@@ -28,13 +28,13 @@
   body {
     background: var(--page); color: var(--page-ink);
     font-family: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    display: grid; place-items: center; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px;
   }
 
   /* Story card: vertical, like a phone recap */
   .story {
     position: relative; overflow: hidden; overflow: clip; isolation: isolate;
-    width: min(100%, 440px); height: min(calc(100vh - 32px), 800px); min-height: 580px;
+    width: min(100%, 440px); height: min(calc(100vh - 124px), 800px); min-height: 540px; flex: none;
     border-radius: 28px; background: var(--bg); color: var(--ink);
     transition: background-color .6s ease, color .6s ease;
     box-shadow: 0 30px 80px -30px rgba(6,43,61,.55);
@@ -61,24 +61,14 @@
   .bigsun { position: absolute; z-index: 0; top: -60px; right: -90px; font-size: 360px; line-height: 1; color: var(--ink); opacity: 0; transform: rotate(-20deg) scale(.8); transition: opacity .6s, transform 1.2s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
   .show-sun .bigsun { opacity: .14; transform: rotate(0) scale(1); }
   /* Spotify player */
-  .headright { display: flex; align-items: center; gap: 10px; }
-  .music { font: inherit; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 20px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
-  .music[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
-  .music.live { display: inline-flex; align-items: center; gap: 6px; }
-  .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
-  .eq i { width: 3px; height: 100%; background: currentColor; border-radius: 1px; animation: eq .9s ease-in-out infinite; }
-  .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
-  @keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
-  .eq i { transform-origin: bottom; }
-  .music.skip { padding: 6px 10px; }
-  .music[hidden] { display: none; }
-  .music:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .player { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px -10px rgba(6,43,61,.6); transform: translateY(160%); pointer-events: none; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
-  .player.open { transform: none; pointer-events: auto; }
+  /* Spotify dock: sits under the card, always visible, never covers a slide */
+  .dock { width: min(100%, 440px); display: flex; gap: 8px; align-items: center; flex: none; }
+  .player { flex: 1; height: 80px; border-radius: 12px; overflow: hidden; }
   .player iframe { display: block; width: 100%; height: 80px; border: 0; }
-  .player .err { background: var(--arena); color: var(--noche); padding: 14px 16px; font-size: 14px; line-height: 1.35; }
-  .playing .slide { bottom: 104px; }
-  .playing .hint { display: none; }
+  .player .err { background: var(--arena); color: var(--noche); padding: 14px 16px; font-size: 14px; line-height: 1.35; border-radius: 12px; }
+  .skip { flex: none; width: 52px; height: 80px; border-radius: 12px; border: 2px solid var(--page-ink); background: transparent; color: var(--page-ink); font-size: 18px; cursor: pointer; }
+  .skip[hidden] { display: none; }
+  .skip:focus-visible { outline: 3px solid var(--page-ink); outline-offset: 2px; }
   /* Tap zones (left = back, right = next) */
   .zone { position: absolute; top: 60px; bottom: 0; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; }
   .zone.prev { left: 0; width: 32%; }
@@ -294,7 +284,6 @@
     .head .sol { animation: none; }
     .bigsun { transition: none; }
     .tcard { transition: none; }
-    .eq i { animation: none; }
     .stripe { animation: none; }
     .btile, .dots i, .list.compact li, .slide > .receipt, .ball { animation: none; opacity: 1; }
     mark { animation: none; background-size: 100% 45%; }
@@ -307,13 +296,16 @@
   <div class="bigsun" aria-hidden="true">✺</div>
   <div class="scrim" aria-hidden="true"></div>
   <div class="progress" id="progress" aria-hidden="true"></div>
-  <div class="head"><span class="mark"><span class="sol" aria-hidden="true">✺</span> SALSA <span class="yr">2026 Wrapped</span></span><span class="headright"><button class="music skip" id="skip" aria-label="Next song" hidden>⏭</button><button class="music" id="music" aria-expanded="false" aria-controls="player">♪ Music</button><span id="count" aria-live="polite"></span></span></div>
+  <div class="head"><span class="mark"><span class="sol" aria-hidden="true">✺</span> SALSA</span><span id="count" aria-live="polite"></span></div>
   <button class="zone prev" id="prev" aria-label="Previous slide"></button>
   <button class="zone next" id="next" aria-label="Next slide"></button>
   <section class="slide" id="slide" aria-live="polite"></section>
   <div class="hint" id="hint">Tap to continue</div>
-  <div class="player" id="player" aria-hidden="true"><div id="spotify-embed"></div></div>
 </main>
+<div class="dock" id="dock">
+  <div class="player" id="player"><div id="spotify-embed"></div></div>
+  <button class="skip" id="skip" aria-label="Next song" title="Next song" hidden>⏭</button>
+</div>
 
 <script>
 /* ---------- Edit your numbers here ----------
@@ -322,7 +314,8 @@ const CONFIG = {
   /* Paste any Spotify share link (playlist, album, or song):
      in Spotify, click ... > Share > Copy link */
   spotify: "https://open.spotify.com/playlist/1CZ4ztpyp5o3vT6XbPvn8d",
-  autoplay: true,          /* start the playlist on the first tap */
+  autoplay: true,          /* start the music on the first tap */
+  songPerSlide: true,      /* each slide gets the next song from the shuffle, like Wrapped */
   /* Shuffle list: paste Spotify song links here and they play in a random order
      every time someone opens the recap. Leave it empty to play the playlist above in order. */
   shuffle: [
@@ -585,7 +578,9 @@ function render() {
   story.classList.toggle("is-intro", index === 0);
   segs.forEach((g, i) => { g.className = "seg" + (i < index ? " done" : i === index ? " now" : ""); });
   count.textContent = `${index + 1} of ${slides.length}`;
-  hint.textContent = index === slides.length - 1 ? "Tap to start over" : index === 0 ? "Tap to start" : (s.hint || "");
+  const laptop = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const h = index === slides.length - 1 ? "Tap to start over" : index === 0 ? (laptop ? "Click to start, or use the arrow keys" : "Tap to start") : (s.hint || "");
+  hint.textContent = laptop ? h.replace(/^Tap/, "Click") : h;
   if (s.onShow) s.onShow();
   aura.setColors(s.lines);
   if (typeof spotify !== "undefined") spotify.onSlide(index);
@@ -1092,8 +1087,7 @@ const aura = (() => {
    Browsers block sound until someone interacts, so with autoplay on,
    the playlist starts on the first tap ("Tap to start"). */
 const spotify = (() => {
-  const btn = document.getElementById("music"), skip = document.getElementById("skip"),
-        panel = document.getElementById("player"), mount = document.getElementById("spotify-embed");
+  const skip = document.getElementById("skip"), mount = document.getElementById("spotify-embed");
   const parse = (url, kinds) => {
     const x = (url || "").match(new RegExp(`open\\.spotify\\.com\\/(?:intl-[a-z-]+\\/)?(${kinds})\\/([A-Za-z0-9]+)`));
     return x ? `spotify:${x[1]}:${x[2]}` : null;
@@ -1110,33 +1104,27 @@ const spotify = (() => {
   const pool = (CONFIG.shuffle || []).map(entryUri).filter(Boolean);
   let queue = shuffled(pool), qi = 0;
   const firstUri = queue[0] || playlist;
-  let controller = null, started = false, fallbackBuilt = false, current = firstUri, ending = false;
+  let controller = null, started = false, loaded = firstUri, current = firstUri, ending = false, pending = null, lastSlide = 0;
+  if (pool.length) skip.hidden = false;
 
-  function markLive() {
-    btn.classList.add("live");
-    btn.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Now playing';
-    btn.setAttribute("aria-label", "Now playing. Show or hide the Spotify player");
-  }
-  function setOpen(open) {
-    panel.classList.toggle("open", open);
-    panel.setAttribute("aria-hidden", String(!open));
-    btn.setAttribute("aria-expanded", String(open));
-    story.classList.toggle("playing", open);
-  }
   function buildFallback() {
-    if (fallbackBuilt || controller) return;
-    fallbackBuilt = true;
+    if (controller || mount.dataset.fallback) return;
+    mount.dataset.fallback = 1;
     const [, kind, id] = (firstUri || "").split(":");
-    mount.outerHTML = firstUri
+    mount.innerHTML = firstUri
       ? `<iframe title="SALSA soundtrack on Spotify" src="https://open.spotify.com/embed/${kind}/${id}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`
-      : `<div class="err">Add a Spotify link to <b>CONFIG.spotify</b> or <b>CONFIG.shuffle</b> at the top of the script. In Spotify, use Share, then Copy link.</div>`;
+      : `<div class="err">Add songs to <b>CONFIG.shuffle</b> at the top of the script.</div>`;
   }
+  // Loading a new song and pressing play at the same instant often fails, so play
+  // right away only if the song is already loaded; otherwise wait until Spotify says it's ready.
   function playUri(uri, start) {
     if (!controller || !uri) return;
     current = uri; ending = false;
     const tp = tempo[uri]; beatClock.setSong(tp && tp.bpm, tp && tp.offset);
+    if (uri === loaded && !start) { controller.play(); return; }
+    loaded = uri; pending = uri;
     controller.loadUri(uri, false, start || 0);
-    controller.play();
+    setTimeout(() => { if (pending === uri) { pending = null; controller.play(); } }, 700);
   }
   function nextShuffle() {
     if (!queue.length) return;
@@ -1147,17 +1135,16 @@ const spotify = (() => {
 
   if (firstUri) {
     window.onSpotifyIframeApiReady = api => {
-      if (fallbackBuilt) return;
+      if (mount.dataset.fallback) return;
       api.createController(mount, { uri: firstUri, width: "100%", height: 80 }, c => {
         controller = c;
-        const frame = panel.querySelector("iframe");
-        if (frame) { frame.title = "SALSA soundtrack on Spotify"; frame.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"); }
-        // When a song finishes, move to the next one in the shuffle
+        c.addListener("ready", () => { if (pending) { pending = null; c.play(); } });
         c.addListener("playback_update", e => {
           const { position, duration, isPaused } = e.data || {};
           if (!duration) return;
           beatClock.update(position, isPaused);
           if (position < duration - 2000) ending = false;
+          // Song finished on its own: keep the music going with the next one
           if (!isPaused && !ending && position >= duration - 800) { ending = true; nextShuffle(); }
         });
       });
@@ -1166,34 +1153,30 @@ const spotify = (() => {
     tag.src = "https://open.spotify.com/embed/iframe-api/v1"; tag.async = true;
     tag.onerror = buildFallback;
     document.head.appendChild(tag);
+    setTimeout(() => { if (!controller) buildFallback(); }, 8000);
   } else {
     buildFallback();
   }
 
-  btn.addEventListener("click", () => {
-    if (!controller) buildFallback();
-    if (queue.length) skip.hidden = false;
-    setOpen(!panel.classList.contains("open"));
-  });
-  skip.addEventListener("click", () => { started = true; markLive(); nextShuffle(); });
+  skip.addEventListener("click", () => { started = true; nextShuffle(); });
 
   return {
     onSlide(i) {
-      if (!started || !controller) return false;
+      if (!started || !controller || i === lastSlide) { lastSlide = i; return false; }
+      const forward = i > lastSlide; lastSlide = i;
       const entry = (CONFIG.songs || {})[i + 1];
       const uri = parse(typeof entry === "string" ? entry : entry && entry.url, "track|episode");
-      if (!uri || uri === current) return false;
-      playUri(uri, entry && entry.start);
-      return true;
+      if (uri && uri !== current) { playUri(uri, entry && entry.start); return true; }
+      if (!uri && CONFIG.songPerSlide && forward && i !== 1) { nextShuffle(); return true; }
+      return false;
     },
     start() {
       if (!CONFIG.autoplay || started || !firstUri) return;
       started = true;
-      if (queue.length) skip.hidden = false;
-      // If Spotify's controls didn't load, show the plain player so people can press play
-      if (!controller) { buildFallback(); setOpen(true); return; }
-      markLive();
-      if (!this.onSlide(0)) playUri(queue[qi] || playlist);
+      if (!controller) return;   // the visible player is there to press play
+      const entry = (CONFIG.songs || {})[1];
+      const uri = parse(typeof entry === "string" ? entry : entry && entry.url, "track|episode");
+      playUri(uri || queue[qi] || playlist, entry && entry.start);
     }
   };
 })();
