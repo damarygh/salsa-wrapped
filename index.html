@@ -130,18 +130,19 @@
   .globe:active { cursor: grabbing; }
   /* Speaker trading cards */
   img.tile { object-fit: cover; padding: 0; }
-  .deck { position: relative; width: min(72%, 240px, 34cqh); aspect-ratio: 5 / 7; margin: 4px auto 14px; }
+  .deck { position: relative; width: min(72%, 240px, 34cqh); margin: 4px auto 14px; }
   .stack span { position: absolute; inset: 0; border-radius: 18px; background: var(--ink); opacity: .14; }
   .stack span:first-child { transform: rotate(-7deg) translate(-10px, 6px); }
   .stack span:last-child { transform: rotate(6deg) translate(10px, 4px); opacity: .22; }
-  .tcard { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border: 0; border-radius: 18px; cursor: pointer; text-align: left; font: inherit;
+  .tcard { position: relative; width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border: 0; border-radius: 18px; cursor: pointer; text-align: left; font: inherit;
     box-shadow: 0 20px 40px -18px rgba(0,0,0,.7); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
   .tcard.flip { transform: rotateY(90deg) scale(.96); }
   .tcard:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
-  .tcard .ph { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.15); }
+  .tcard .ph { position: relative; flex: none; aspect-ratio: 1 / .92; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.15); }
+  .tcard .nm.long { font-size: 16px; }
   .tcard .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tcard .no { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.92); color: #062B3D; }
-  .tcard .nm { font-size: 19px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+  .tcard .nm { font-size: 19px; text-wrap: balance; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
   .tcard .rl { font-size: 14px; font-weight: 600; margin-top: -4px; }
   .tcard .ev { font-size: 13px; font-weight: 800; padding: 6px 9px; border-radius: 10px; background: rgba(0,0,0,.14); }
   .deckbar { display: flex; align-items: center; justify-content: center; gap: 16px; font-weight: 800; font-size: 14px; }
@@ -171,8 +172,8 @@
   .btile .bf img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
   .btile .bf b { margin-top: 6px; font-size: 16px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
   .btile .bf small { font-size: 12px; font-weight: 700; line-height: 1.15; margin-top: 3px; }
-  .btile .bb { transform: rotateY(180deg); justify-content: center; gap: 6px; font-size: min(13px, 3.3cqi); overflow-wrap: anywhere; font-weight: 600; line-height: 1.3; padding: 10px; }
-  .btile .bb b { font-size: 18px; font-weight: 800; }
+  .btile .bb { transform: rotateY(180deg); justify-content: center; gap: 6px; font-size: 11.5px; hyphens: auto; font-weight: 600; line-height: 1.28; padding: 9px; }
+  .btile .bb b { font-size: 15px; font-weight: 800; hyphens: none; }
   .btile.on .bf { transform: rotateY(-180deg); } .btile.on .bb { transform: rotateY(0); }
   /* Per-slide moments */
   .dots { display: flex; flex-wrap: wrap; gap: min(5px, .8cqh); margin: 0 0 auto; max-width: 100%; }
@@ -239,6 +240,38 @@
     .deck { width: 30cqh; }
     .btile .bf small { display: none; }
     .body { font-size: 15px; line-height: 1.35; }
+  }
+  /* Laptops and wide screens: a landscape card with visuals on the left, words on the right */
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+    .story { width: min(calc(100vw - 48px), 1080px); height: min(calc(100vh - 124px), 680px); min-height: 480px; border-radius: 32px; }
+    .dock { width: min(calc(100vw - 48px), 1080px); }
+    .slide { inset: 72px 56px 54px; }
+    .slide.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: center; }
+    .split > .vis { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 0; }
+    .split > .txt { display: flex; flex-direction: column; justify-content: center; }
+    .slide.solo { padding-right: 34%; }
+    .slide.centered { align-items: center; justify-content: center; }
+    .vis > .book .bt b { font-size: min(9cqi, 15cqh); }
+    .vis > * { margin: 0 auto !important; }
+    .vis > .cover, .vis > .flip, .vis > .cwrap .cover { width: min(86%, 62cqh); }
+    .vis > .cwrap { width: min(86%, 62cqh); } .vis > .cwrap .cover { width: 100%; }
+    .vis > .record { width: min(80%, 56cqh); }
+    .vis > .globe { width: min(100%, 76cqh); }
+    .vis > .deck { width: min(64%, 44cqh); }
+    .vis > .deckbar { margin-top: 14px !important; }
+    .vis > .board { width: min(100%, 64cqh); }
+    .vis > .loteria { width: min(100%, 70cqh); }
+    .vis > .unity { width: 100%; height: 64cqh; }
+    .vis > .dots { justify-content: center; gap: 8px; }
+    .vis > .dots i { width: 15px; height: 15px; }
+    .vis > .receipt { width: min(100%, 420px); animation: print 1.6s steps(12) .2s backwards; transform: rotate(-1.5deg); }
+    .split h1 { --h1: 7.4cqi !important; }
+    .solo h1 { --h1: 7.8cqi !important; }
+    .story .scrim { left: auto; top: 0; width: 60%; height: auto; background: linear-gradient(to left, var(--bg) 0, var(--bg) 62%, color-mix(in srgb, var(--bg) 70%, transparent) 82%, transparent 100%); }
+    .story:has(.solo) .scrim, .story:has(.centered) .scrim { width: 100%; left: 0; background: linear-gradient(to right, var(--bg) 0, var(--bg) 55%, transparent 100%); }
+    .stripes { bottom: 104px; }
+    .stripe b { font-size: min(18cqh, 140px); left: calc(6% + var(--i) * 19%); }
+    .introyear { font-size: 46px; }
   }
   /* Extra interactivity */
   .chip { font: inherit; border: 0; cursor: pointer; }
@@ -488,10 +521,7 @@ const slides = [
       <canvas class="globe interactive" id="globe" role="img" aria-label="Globe with points where SALSA members' cultural roots are, across Mexico, Central America, the Caribbean, and South America"></canvas>
       <p class="kicker">27 Salseros mapped their roots across</p>
       <h1 style="--h1:11.5cqi">9 countries and territories.</h1>
-      <div class="chips interactive" id="rootchips">
-        <button class="chip" data-lat="22" data-lon="-102">Mexico 12</button><button class="chip" data-lat="5" data-lon="-74">Colombia 4</button><button class="chip" data-lat="22" data-lon="-79">Cuba 3</button><button class="chip" data-lat="18" data-lon="-66.5">Puerto Rico 3</button>
-      </div>
-      <p class="body">Plus El Salvador, Honduras, Nicaragua, the Dominican Republic, and Guyana. Tap a country to fly there, or drag the globe.</p>`, onShow: buildGlobe },
+      <p class="body">Colombia, Cuba, the Dominican Republic, El Salvador, Guyana, Honduras, Mexico, Nicaragua, and Puerto Rico.</p>`, hint: "Drag the globe to spin it", onShow: buildGlobe },
 
   { bg:P.mango, ink:P.noche, lines:[P.hibiscus, P.palma], html:() => `
       <p class="kicker">¡Lotería! Heritage Month, card by card</p>
@@ -574,11 +604,29 @@ const story = document.getElementById("story"), slideEl = document.getElementByI
 progress.innerHTML = slides.map(() => `<div class="seg"><i></i></div>`).join("");
 const segs = [...progress.children];
 
+/* On landscape screens, visuals go left and words go right */
+const LANDSCAPE = matchMedia("(min-width: 900px) and (min-aspect-ratio: 1/1)");
+const VISUALS = ".book, .cover, .flip, .record, .dots, .unity, .globe, .deck, .deckbar, .loteria, .board, .receipt, .cwrap";
+function splitLayout() {
+  slideEl.className = "slide";
+  if (!LANDSCAPE.matches || index === 0) return;
+  const kids = [...slideEl.children];
+  const vis = kids.filter(k => k.matches(VISUALS)), txt = kids.filter(k => !k.matches(VISUALS));
+  if (!vis.length) { slideEl.classList.add("solo"); return; }
+  if (!txt.length) { slideEl.classList.add("centered"); return; }
+  const v = document.createElement("div"), t = document.createElement("div");
+  v.className = "vis"; t.className = "txt";
+  vis.forEach(k => v.appendChild(k)); txt.forEach(k => t.appendChild(k));
+  slideEl.append(v, t); slideEl.classList.add("split");
+}
+LANDSCAPE.addEventListener("change", () => render());
+
 function render() {
   const s = slides[index];
   story.style.setProperty("--bg", s.bg);
   story.style.setProperty("--ink", s.ink);
   slideEl.innerHTML = s.html();
+  splitLayout();
   story.classList.toggle("show-sun", !!s.sun);
   story.classList.toggle("is-intro", index === 0);
   segs.forEach((g, i) => { g.className = "seg" + (i < index ? " done" : i === index ? " now" : ""); });
@@ -654,7 +702,7 @@ function buildGlobe() {
     document.querySelectorAll("#rootchips .chip").forEach(x => x.classList.toggle("on", x === b));
     focus = { lat: +b.dataset.lat, lon: +b.dataset.lon }; userLam = 0; userPhi = 0;
   }));
-  document.getElementById("rootchips").addEventListener("pointerdown", e => e.stopPropagation());
+  
   const ink = () => slides[index].ink, colA = () => slides[index].lines[0], colB = () => slides[index].lines[1];
   function proj(lat, lon) {
     const p = lat * D, l = (lon - lam0) * D, p0 = phi0 * D;
@@ -721,7 +769,7 @@ function buildDeck() {
     const [n, role, ev, when, c] = SPEAKERS[i];
     card.style.background = c; card.style.color = tileInk(c);
     card.innerHTML = `<div class="ph">${PHOTOS[n] ? `<img src="${PHOTOS[n]}" alt="${n}">` : ""}<span class="no">No. ${String(i + 1).padStart(2, "0")}/${String(SPEAKERS.length).padStart(2, "0")}</span></div>
-      <div class="nm">${n}</div><div class="rl">${role}</div><div class="ev">${ev}, ${when}</div>`;
+      <div class="nm${n.length > 18 ? " long" : ""}">${n}</div><div class="rl">${role}</div><div class="ev">${ev}, ${when}</div>`;
     card.setAttribute("aria-label", `Card ${i + 1} of ${SPEAKERS.length}: ${n}, ${role}, ${ev}. Tap for the next card.`);
     count.textContent = `${i + 1} of ${SPEAKERS.length}`;
   };
