@@ -244,7 +244,11 @@
     linear-gradient(64deg, transparent 49.4%, rgba(255,255,255,.95) 49.6% 50.4%, transparent 50.6%) 30% 50% / 40% 60% no-repeat,
     linear-gradient(-58deg, transparent 49.4%, rgba(255,255,255,.95) 49.6% 50.4%, transparent 50.6%) 62% 46% / 36% 56% no-repeat,
     linear-gradient(12deg, transparent 49.2%, rgba(255,255,255,.9) 49.5% 50.5%, transparent 50.8%) 48% 52% / 60% 30% no-repeat; }
-  .barrier.hit1 .crack { opacity: .6; } .barrier.hit2 .crack { opacity: 1; filter: drop-shadow(0 0 4px #fff); }
+  .barrier.hit1 .crack { opacity: .7; } .barrier.hit2 .crack { opacity: 1; filter: drop-shadow(0 0 4px #fff); }
+  .tape { transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .barrier.hit1 .t1 { transform: rotate(-21deg) translateY(10px); } .barrier.hit1 .t2 { transform: rotate(19deg) translateY(8px); }
+  .barrier.hit2 .t1 { transform: rotate(-27deg) translateY(22px) scaleX(.97); } .barrier.hit2 .t2 { transform: rotate(25deg) translateY(18px) scaleX(.97); }
+  .chip { position: absolute; z-index: 6; width: 12px; height: 12px; pointer-events: none; background: var(--mango); border: 2px solid var(--noche); border-radius: 2px; }
   .barrier.shake { animation: shake .35s cubic-bezier(.36,.07,.19,.97); }
   @keyframes shake { 10%, 90% { translate: -3px 0; } 20%, 80% { translate: 5px 2px; } 30%, 50%, 70% { translate: -9px -2px; } 40%, 60% { translate: 9px 1px; } }
   .barrier.broken { visibility: hidden; }
@@ -315,6 +319,17 @@
     .stripe b.hit { transform: translate(-50%, -8%) rotate(var(--tilt, -6deg)); }
     .introyear { font-size: 48px; }
   }
+  /* "Also in 2026" fact sticker */
+  .fact { display: flex; gap: 10px; align-items: flex-start; width: min(100%, 360px); margin: 0 0 18px; padding: 12px 14px; border-radius: 14px;
+    background: var(--arena); color: var(--noche); font-size: 13.5px; line-height: 1.35; box-shadow: 0 12px 26px -12px rgba(6,43,61,.55);
+    transform: rotate(-1.5deg); animation: factIn .6s cubic-bezier(.3,1.5,.5,1) 1.1s backwards; pointer-events: auto; }
+  .slide .fact { opacity: 1; }
+  .fact b { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hibiscus); margin-bottom: 3px; }
+  .fact .fflag { font-size: 26px; line-height: 1; }
+  .fact.float { position: absolute; top: 0; right: 0; width: min(54%, 230px); margin: 0; padding: 10px 12px; font-size: 12px; line-height: 1.3; transform: rotate(2.5deg); z-index: 5; display: block; }
+  .fact.float .fflag { font-size: 18px; float: left; margin: -1px 6px 0 0; }
+  @keyframes factIn { from { opacity: 0; transform: translateY(-14px) rotate(-8deg) scale(.85); } }
+  @container (max-height: 600px) { .fact.float { font-size: 11.5px; padding: 9px 10px; } }
   /* Extra interactivity */
   .chip { font: inherit; border: 0; cursor: pointer; }
   .chip.on { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -374,7 +389,7 @@
     .tcard { transition: none; }
     .stripe, .hint, .hint::before { animation: none; }
     .stripe { animation: none; }
-    .crowd > *, .btile, .dots i, .list.compact li, .slide > .receipt, .ball { animation: none; opacity: 1; }
+    .fact, .crowd > *, .btile, .dots i, .list.compact li, .slide > .receipt, .ball { animation: none; opacity: 1; }
     mark { animation: none; background-size: 100% 100%; }
   }
 </style>
@@ -518,13 +533,13 @@ const slides = [
       <div class="dots" id="dots" aria-hidden="true"></div>
       <p class="kicker">This year, our familia grew to</p>
       <div class="big" id="countup">${CONFIG.members}</div>
-      <p class="body">College Board colleagues who joined, showed up, and brought a friend along.</p>${sampleTag()}`, onShow: () => { countUp(); buildDots(); } },
+      <p class="body">College Board colleagues who joined, showed up, and brought a friend along.</p>${sampleTag()}`, fact: { flag: "🇺🇸", text: "Latino NASA astronaut Frank Rubio was named to the crew of Artemis III, the next step toward returning to the Moon.", pos: "flow" }, onShow: () => { countUp(); buildDots(); } },
 
   { bg:P.mar, ink:P.noche, lines:[P.hibiscus, P.arena], html:() => `
       <div class="record interactive" id="record" role="img" aria-label="A spinning record. Drag to scratch it."><span class="lbl">Debí Tirar<br>Más Fotos</span></div>
       <p class="kicker">Moment of the year</p>
       <h1>Bad Bunny's year.</h1>
-      <p class="body">February 1: <i>Debí Tirar Más Fotos</i> became the first Spanish-language album to win the Grammy for Album of the Year. One week later he headlined Super Bowl LX, and that halftime show won him his first Emmy.</p>`, hint: "Drag the record to scratch it", onShow: buildRecord },
+      <p class="body">February 1: <i>Debí Tirar Más Fotos</i> became the first Spanish-language album to win the Grammy for Album of the Year. One week later he headlined Super Bowl LX, and that halftime show won him his first Emmy.</p>`, hint: "Drag the record to scratch it", fact: { flag: "🇧🇷", text: "<i>Narcos</i> star Wagner Moura won the Golden Globe for best actor in a drama for Brazil's <i>The Secret Agent</i>, which also won best non-English-language film." }, onShow: buildRecord },
 
   { bg:P.mango, ink:P.noche, lines:[P.coral, P.palma], html:() => `
       <button class="flip interactive" id="flip" aria-label="Flip the pupusa">
@@ -533,7 +548,7 @@ const slides = [
       </button>
       <p class="kicker">April 6, your top flavor</p>
       <h1>Pupusa Power Hour.</h1>
-      <p class="body">Kimy, founder of Doatnut, cooked live and walked us through pupusas and curtido. ¡Buen provecho!</p>`, hint: "Tap the flyer to flip it", onShow: buildFlip },
+      <p class="body">Kimy, founder of Doatnut, cooked live and walked us through pupusas and curtido. ¡Buen provecho!</p>`, hint: "Tap the flyer to flip it", fact: { flag: "🇬🇹", text: "Archaeologists in Guatemala found the earliest comal ever unearthed in the Maya lowlands, in a 1,500-year-old royal tomb." }, onShow: buildFlip },
 
   { bg:P.arena, ink:P.noche, lines:[P.hibiscus, P.mar], html:() => `
       ${cover("comms", "Strategic External Communications Workshop flyer")}
@@ -542,31 +557,31 @@ const slides = [
       </div>
       <p class="kicker" id="lk">May, in two languages</p>
       <h1 id="lh" style="--h1:11.5cqi">One workshop, two languages.</h1>
-      <p class="body" id="lb">Carolina led Strategic External Communications on May 5 in English and May 8 in Spanish.</p>`, onShow: buildLang },
+      <p class="body" id="lb">Carolina led Strategic External Communications on May 5 in English and May 8 in Spanish.</p>`, fact: { flag: "🇨🇴", text: "Shakira co-headlined the World Cup final's halftime show with Madonna, BTS, and Justin Bieber." }, onShow: buildLang },
 
   { bg:P.palma, ink:P.arena, lines:[P.mango, P.mar], html:() => `
       ${cover("worldcup", "2026 FIFA World Cup Challenge flyer")}
       <p class="kicker">June, your most competitive era</p>
       <div class="goalrow"><h1 id="gol">¡Gooool!</h1><button class="ball interactive" id="ball" aria-label="Kick the ball">⚽</button></div>
-      <p class="body">Salseros locked in their World Cup predictions by June 10 and battled for the leaderboard, with prizes for the top 3.</p>`, hint: "Kick the ball", onShow: buildGoal },
+      <p class="body">Salseros locked in their World Cup predictions by June 10 and battled for the leaderboard, with prizes for the top 3.</p>`, hint: "Kick the ball", fact: { flag: "🇲🇽", text: "Mexico kicked off the World Cup with a 2-0 win at Estadio Azteca, the first stadium ever to host games at three World Cups." }, onShow: buildGoal },
 
   { bg:P.mar, ink:P.noche, lines:[P.arena, P.hibiscus], html:() => `
       ${cover("edpays", "Education Pays: Exploring the Data flyer")}
       <p class="kicker">July 8, the numbers</p>
       <h1>Education Pays.</h1>
-      <p class="body hl interactive" id="hltext">With the Research team, we dug into the report's <mark>findings</mark> and <mark>demographic trends</mark>, and what they mean for our work.</p>`, hint: "Drag across the text to highlight it", onShow: buildHighlighter },
+      <p class="body hl interactive" id="hltext">With the Research team, we dug into the report's <mark>findings</mark> and <mark>demographic trends</mark>, and what they mean for our work.</p>`, hint: "Drag across the text to highlight it", fact: { flag: "🇨🇺", text: "Gloria Estefan won the Grammy for Best Tropical Latin Album for <i>Raíces</i>." }, onShow: buildHighlighter },
 
   { bg:P.noche, ink:P.arena, lines:[P.hibiscus, P.mango], html:() => `
-      <div class="bwrap cwrap">${cover("barriers", "Breaking Barriers leadership panel flyer")}<button class="barrier" id="barrier" aria-label="Break the barrier"><span class="tape t1"></span><span class="tape t2"></span><span class="crack" aria-hidden="true"></span></button></div>
+      ${cover("barriers", "Breaking Barriers leadership panel flyer")}
       <p class="kicker">August 11</p>
       <h1>Breaking Barriers.</h1>
-      <p class="body">College Board Latinx leaders on representation, mentorship, and career growth.</p>`, hint: "Tap the barrier to break it", onShow: buildBarrier },
+      <p class="body">College Board Latinx leaders on representation, mentorship, and career growth.</p>`, fact: { flag: "🇵🇷", text: "Puerto Rico's Daddy Yankee became the first Latin urbano artist named Person of the Year at the Latin Grammys." } },
 
   { bg:P.palma, ink:P.arena, lines:[P.mango, P.coral], html:() => `
       <div class="unity interactive" id="unity" aria-hidden="true"></div>
       <p class="kicker">Your top season: Hispanic Heritage Month</p>
       <h1>Unidos, somos más.</h1>
-      <p class="body">Together, we are more. Our theme from September 15 to October 15.</p>`, hint: "Tap the dots to scatter them", onShow: buildUnity },
+      <p class="body">Together, we are more. Our theme from September 15 to October 15.</p>`, hint: "Tap the dots to scatter them", fact: { flag: "🇦🇷", text: "Lionel Messi became the first player to score in seven straight World Cup matches.", pos: "flow" }, onShow: buildUnity },
 
   { bg:P.noche, ink:P.arena, lines:[P.mar, P.coral], html:() => `
       <canvas class="globe interactive" id="globe" role="img" aria-label="Globe with points where SALSA members' cultural roots are, across Mexico, Central America, the Caribbean, and South America"></canvas>
@@ -581,7 +596,7 @@ const slides = [
         <button class="lcard" data-n="1"><span class="ln">2</span><span class="lart" style="background:${P.hibiscus} url(${COVERS.loteria}) center/cover"></span><b>La Lotería</b></button>
         <button class="lcard" data-n="2"><span class="ln">3</span><span class="lart" style="background:${P.palma}">🎶</span><b>La Mudanza</b></button>
       </div>
-      <p class="lnote" id="lnote" aria-live="polite">Tap each card to mark it with a bean.</p>`, onShow: buildLoteria },
+      <p class="lnote" id="lnote" aria-live="polite">Tap each card to mark it with a bean.</p>`, fact: { flag: "🇵🇪", text: "Lima's Kjolle, led by chef Pía León, was named the No. 1 restaurant in Latin America." }, onShow: buildLoteria },
 
   { bg:P.coral, ink:P.noche, lines:[P.mango, P.hibiscus], html:() => `
       <button class="book interactive" id="book" aria-label="Gods of Jade and Shadow by Silvia Moreno-Garcia. Stamp the book as read">
@@ -595,7 +610,7 @@ const slides = [
   { bg:P.hibiscus, ink:P.arena, lines:[P.mango, P.mar], html:() => `
       <p class="kicker">November 13</p>
       <h1 class="switchy interactive" id="switchy" tabindex="0" role="button" aria-label="Understanding code-switching. Tap to switch styles." style="--h1:11.6cqi">Understanding code-switching.</h1>
-      <p class="body">A panel on identity, language, and belonging: why we adjust across settings, and how to build a more inclusive workplace.</p>`, hint: "Tap the headline to switch", onShow: buildSwitch },
+      <p class="body">A panel on identity, language, and belonging: why we adjust across settings, and how to build a more inclusive workplace.</p>`, hint: "Tap the headline to switch", fact: { flag: "🇺🇸", text: "Gina Hinojosa was elected Texas's first Latina governor in November." }, onShow: buildSwitch },
 
   { bg:P.noche, ink:P.arena, lines:[P.mango, P.hibiscus], html:() => `
       <p class="kicker">Your top speakers</p>
@@ -616,7 +631,7 @@ const slides = [
       <div class="interactive">
         <div class="opts" id="opts"></div>
         <p class="reveal" id="reveal" aria-live="polite"></p>
-      </div>`, onShow: buildQuiz },
+      </div>`, fact: { flag: "🇻🇪", text: "Venezuela won its first World Baseball Classic, and Venezuelan catcher William Contreras went on to be named World Series MVP." }, onShow: buildQuiz },
 
 
   { bg:P.arena, ink:P.noche, lines:[P.coral, P.mar], html:() => `
@@ -668,6 +683,18 @@ const segs = [...progress.children];
 /* On landscape screens, visuals go left and words go right */
 const LANDSCAPE = matchMedia("(min-width: 900px) and (min-aspect-ratio: 1/1)");
 const VISUALS = ".crowd, .book, .cover, .flip, .record, .dots, .unity, .globe, .deck, .deckbar, .loteria, .board, .receipt, .cwrap";
+/* "Also in 2026" sticker: a fun Latin fact from the year on select slides */
+function addFact(f) {
+  if (!f) return;
+  const el = document.createElement("aside");
+  el.className = "fact";
+  el.innerHTML = `<span class="fflag" aria-hidden="true">${f.flag}</span><span><b>Also in 2026</b>${f.text}</span>`;
+  const txt = slideEl.querySelector(".txt");
+  if (txt) txt.prepend(el);
+  else if (slideEl.classList.contains("solo") || !slideEl.querySelector(VISUALS)) slideEl.prepend(el);
+  else if (f.pos === "flow") { const k = slideEl.querySelector(".kicker"); slideEl.insertBefore(el, k); }
+  else { el.classList.add("float"); slideEl.appendChild(el); }
+}
 function splitLayout() {
   slideEl.className = "slide";
   if (!LANDSCAPE.matches || index === 0) return;
@@ -688,6 +715,7 @@ function render() {
   story.style.setProperty("--ink", s.ink);
   slideEl.innerHTML = s.html();
   splitLayout();
+  addFact(s.fact);
   story.classList.toggle("show-sun", !!s.sun);
   story.classList.toggle("is-intro", index === 0);
   segs.forEach((g, i) => { g.className = "seg" + (i < index ? " done" : i === index ? " now" : ""); });
@@ -943,14 +971,45 @@ function buildGoal() {
   });
 }
 function buildBook() { const b = document.getElementById("book"); hush(b); b && b.addEventListener("click", () => b.classList.toggle("on")); }
+/* Barrier feedback: chips that fly from where you hit, and a low thump */
+function chips(wrap, x, y, n) {
+  if (!n || reduceMotion()) return;
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("span"); c.className = "chip";
+    Object.assign(c.style, { left: x - 6 + "px", top: y - 6 + "px" });
+    wrap.appendChild(c);
+    const a = Math.random() * Math.PI * 2, v = 5 + Math.random() * 6;
+    parts.push({ el: c, x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, r: 0, vr: (Math.random() - .5) * 40 });
+  }
+  let f = 0;
+  const step = () => { f++; parts.forEach(p => { p.vy += .7; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.el.style.transform = `translate(${p.x}px,${p.y}px) rotate(${p.r}deg)`; p.el.style.opacity = 1 - f / 40; });
+    if (f < 40) requestAnimationFrame(step); else parts.forEach(p => p.el.remove()); };
+  requestAnimationFrame(step);
+}
+function thump(n) {
+  try {
+    scratchCtx = scratchCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = scratchCtx.currentTime, o = scratchCtx.createOscillator(), g = scratchCtx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(n >= 3 ? 140 : 110 + n * 15, t); o.frequency.exponentialRampToValueAtTime(45, t + .18);
+    g.gain.setValueAtTime(n >= 3 ? .5 : .32, t); g.gain.exponentialRampToValueAtTime(.001, t + .25);
+    o.connect(g).connect(scratchCtx.destination); o.start(t); o.stop(t + .26);
+  } catch (err) { /* no audio: the hit is still visual */ }
+}
+let barrierBroken = false;   // once broken, it stays broken for the rest of the visit
 function buildBarrier() {
   const bar = document.getElementById("barrier"); if (!bar) return; hush(bar);
+  if (barrierBroken) { bar.remove(); hint.textContent = ""; return; }
   let hits = 0;
+  let lastHit = { x: 0, y: 0 };
+  bar.addEventListener("pointerdown", e => { const w = bar.parentElement.getBoundingClientRect(); lastHit = { x: e.clientX - w.left, y: e.clientY - w.top }; });
   bar.addEventListener("click", () => {
     if (bar.classList.contains("broken")) return;
     hits++;
     bar.classList.remove("shake"); void bar.offsetWidth; bar.classList.add("shake");
-    if (hits < 3) { bar.classList.add("hit" + hits); hint.textContent = hits === 1 ? "Again!" : "One more!"; return; }
+    thump(hits);
+    chips(bar.parentElement, lastHit.x, lastHit.y, hits < 3 ? 7 : 0);
+    if (hits < 3) { bar.classList.add("hit" + hits); hint.textContent = hits === 1 ? "Again! It's cracking" : "One more!"; return; }
     // Third hit: both tapes explode into pieces that fly and fall
     const wrap = bar.parentElement, w = wrap.getBoundingClientRect(), shards = [];
     bar.querySelectorAll(".tape").forEach((tape, ti) => {
@@ -974,7 +1033,7 @@ function buildBarrier() {
       if (frames < 70) requestAnimationFrame(fly); else shards.forEach(p => p.el.remove());
     };
     reduceMotion() ? shards.forEach(p => p.el.remove()) : requestAnimationFrame(fly);
-    setTimeout(() => { if (!bar.isConnected) return; hits = 0; bar.className = "barrier"; wrap.classList.remove("free"); hint.textContent = "Click the barrier to break it"; }, 4000);
+    barrierBroken = true;
   });
 }
 function buildHighlighter() {
